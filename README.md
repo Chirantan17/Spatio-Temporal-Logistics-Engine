@@ -179,3 +179,38 @@ Get-ChildItem "1.SQL\*.sql" | Sort-Object Name | ForEach-Object {
     if ($LASTEXITCODE -eq 0) { Write-Host "[PASS] $($_.Name)" -ForegroundColor Green }
 }
 ```
+---
+
+## Architecture Upgrade: Hot/Cold Partitioning & Concurrency Control
+
+> **Why standard 1D B-Trees struggle here:** Continuous GPS telemetry balloons append-only indexes in RAM, 2D campus geofences require R-tree bounding-box queries (`GiST`), and uncoordinated `SELECT` + `UPDATE` dispatch creates severe double-dispatch race conditions under concurrent worker load.
+
+### 1. Declarative Range Partitioning & Hot/Cold Tiering (`1.SQL/15_partitioning_hot_cold.sql`)
+- **Hot Table (`driver_live_locations`):** Single row per active driver updated in place, indexed with a **GiST spatial R-tree** (`8192 bytes`) and a **partial hot-path GiST index** covering only `is_available = TRUE` riders (`8192 bytes`).
+- **Cold Table (`driver_locations_history`):** Append-only telemetry **range-partitioned by week** on `recorded_at` across 4 partitions (`80,000` seeded GPS pings: `20,160` in `w1`/`w2`/`w3`, `19,520` in `w4`).
+
+| Index Type | Partition Index Count | Total Disk Footprint |
+|---|---:|---:|
+| `brin` (`pages_per_range = 128`) | 4 | **96 kB** |
+| `btree` (PK + secondary) | 8 | 4352 kB |
+
+**`EXPLAIN (ANALYZE, BUFFERS)` Partition Pruning Proof (Week 3, Dec 16-17):**
+```text
+Index Scan using driver_locations_history_w3_recorded_at_idx1 on driver_locations_history_w3 driver_locations_history  (cost=0.29..126.89 rows=2880 width=18) (actual time=0.008..0.431 rows=2880 loops=1)
+  Index Cond: ((recorded_at >= '2026-12-16 00:00:00+00'::timestamp with time zone) AND (recorded_at < '2026-12-17 00:00:00+00'::timestamp with time zone))
+  Buffers: shared hit=41
+Planning:
+  Buffers: shared hit=30
+Planning Time: 0.104 ms
+Execution Time: 0.533 ms
+```
+
+### 2. Concurrency Control & Double-Dispatch Benchmark (`benchmarks/concurrency_dispatch_bench.py`)
+60 concurrent worker threads competing for 60 `READY` orders in PostgreSQL (`campus_delivery`):
+
+| Strategy | Unique Orders | Total Claims | Double-Dispatches | Conflicts/Retries | Throughput (tx/sec) | Avg Latency (ms) | p95 Latency (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Naive SELECT+UPDATE | 4 | 60 | **56** | 0 | 157.3 | 129.5 | 226.6 |
+| Optimistic Locking | 25 | 25 | **0** | 695 | 44.9 | 338.3 | 453.1 |
+| SERIALIZABLE | 19 | 19 | **0** | 743 | 42.6 | 282.6 | 365.8 |
+| **FOR UPDATE SKIP LOCKED** | **60** | **60** | **0** | **0** | **318.1** | **50.8** | **69.5** |
