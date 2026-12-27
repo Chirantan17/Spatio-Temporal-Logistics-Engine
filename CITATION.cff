@@ -1,0 +1,56 @@
+﻿cff-version: 1.2.0
+message: "If you use this software or benchmark suite, please cite it as below."
+title: "Spatiotemporal Logistics Engine"
+authors:
+  - family-names: "Ghosh"
+    given-names: "Chirantan"
+    affiliation: "BITS Pilani, Hyderabad Campus"
+repository-code: "https://github.com/Chirantan17/Spatio-Temporal-Logistics-Engine"
+license: MIT
+version: "2.0.0"
+date-released: "2026-12-27"
+references:
+  - type: conference-paper
+    authors:
+      - family-names: "Zheng"
+        given-names: "Yu"
+      - family-names: "Zhang"
+        given-names: "Lizhu"
+      - family-names: "Xie"
+        given-names: "Xing"
+      - family-names: "Ma"
+        given-names: "Wei-Ying"
+    title: "Mining interesting locations and travel sequences from GPS trajectories"
+    collection-title: "Proceedings of the 18th International Conference on World Wide Web (WWW 2009)"
+    pages: "791-800"
+    year: 2009
+  - type: conference-paper
+    authors:
+      - family-names: "Zheng"
+        given-names: "Yu"
+      - family-names: "Li"
+        given-names: "Quannan"
+      - family-names: "Chen"
+        given-names: "Yukun"
+      - family-names: "Xie"
+        given-names: "Xing"
+      - family-names: "Ma"
+        given-names: "Wei-Ying"
+    title: "Understanding Mobility Based on GPS Data"
+    collection-title: "Proceedings of the 10th International Conference on Ubiquitous Computing (UbiComp 2008)"
+    pages: "312-321"
+    year: 2008
+  - type: article
+    authors:
+      - family-names: "Zheng"
+        given-names: "Yu"
+      - family-names: "Xie"
+        given-names: "Xing"
+      - family-names: "Ma"
+        given-names: "Wei-Ying"
+    title: "GeoLife: A Collaborative Social Networking Service among User, Location and Trajectory"
+    journal: "IEEE Data Engineering Bulletin"
+    volume: 33
+    issue: 2
+    pages: "32-40"
+    year: 2010

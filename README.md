@@ -214,3 +214,19 @@ Execution Time: 0.533 ms
 | Optimistic Locking | 25 | 25 | **0** | 695 | 44.9 | 338.3 | 453.1 |
 | SERIALIZABLE | 19 | 19 | **0** | 743 | 42.6 | 282.6 | 365.8 |
 | **FOR UPDATE SKIP LOCKED** | **60** | **60** | **0** | **0** | **318.1** | **50.8** | **69.5** |
+
+---
+
+## Real-World GeoLife 250K Benchmark (`v2.0.0-geolife`)
+
+[![CI](https://github.com/Chirantan17/Spatio-Temporal-Logistics-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/Chirantan17/Spatio-Temporal-Logistics-Engine/actions/workflows/ci.yml)
+
+Benchmarked on **250,000 real GPS trajectory points** from **Microsoft Research GeoLife v1.3** across **38 weekly partitions** (`2008-10-23` -> `2009-07-05`, loaded via `COPY` in `2.43s` / `5.56s` total):
+
+| Metric | Baseline | Optimized | Result |
+|---|---:|---:|---|
+| Cold timestamp index (38 partitions) | `15 MB` (`btree`, 76 indexes) | **`912 kB`** (`brin`, 38 indexes) | **~94% smaller** |
+| Spatial KNN (`<->` top-10, 30 real queries) | `129.252 ms` (Seq Scan) | **`2.849 ms`** (`GiST` R-tree) | **45.4x speedup** |
+| 1-day range query (`2008-10-23`) | Full 38-partition scan | `geolife_telemetry_w001` only | **`3.114 ms`** (`shared hit=286`) |
+
+See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/INTERVIEW_NOTES.md`](docs/INTERVIEW_NOTES.md), [`CITATION.cff`](CITATION.cff), and [`benchmarks/results/geolife_250k_summary.json`](benchmarks/results/geolife_250k_summary.json).
